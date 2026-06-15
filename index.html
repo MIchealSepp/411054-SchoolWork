@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>背單字卡片 App</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="brand">單字卡片練習</div>
+      <nav class="tabs">
+        <button id="practiceTab" class="tab active">練習</button>
+        <button id="manageTab" class="tab">管理</button>
+      </nav>
+    </header>
+
+    <main>
+      <section id="practicePage" class="page active">
+        <div class="practice-panel">
+          <div id="wordCard" class="card" tabindex="0" aria-label="點擊翻轉單字卡片">
+            <div class="card-inner">
+              <div class="card-face card-front">
+                <div class="card-title">英文單字</div>
+                <div id="cardWord" class="word-value">Click to start</div>
+              </div>
+              <div class="card-face card-back">
+                <div class="card-title">單字資訊</div>
+                <div class="info-row"><strong>翻譯：</strong><span id="cardTranslation">-</span></div>
+                <div class="info-row"><strong>詞性：</strong><span id="cardPos">-</span></div>
+                <div class="info-row"><strong>例句：</strong><span id="cardExample">-</span></div>
+                <div class="info-row"><strong>字根分析：</strong><span id="cardRoot">-</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="practice-actions">
+            <button id="prevWord">上一個</button>
+            <button id="nextWord">下一個</button>
+            <button id="flipCard">翻頁</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="managePage" class="page">
+        <div class="manage-panel">
+          <div class="form-card">
+            <h2>新增單字</h2>
+            <div class="field-group">
+              <label for="inputWord">英文單字</label>
+              <input id="inputWord" type="text" placeholder="輸入英文單字" />
+            </div>
+            <div class="field-group">
+              <label for="inputTranslation">翻譯</label>
+              <input id="inputTranslation" type="text" placeholder="自動填入或手動編輯" />
+            </div>
+            <div class="field-group">
+              <label for="inputPos">詞性</label>
+              <input id="inputPos" type="text" placeholder="例如 noun / verb" />
+            </div>
+            <div class="field-group">
+              <label for="inputExample">例句</label>
+              <textarea id="inputExample" rows="3" placeholder="例句內容"></textarea>
+            </div>
+            <div class="field-group">
+              <label for="inputRoot">字根分析</label>
+              <textarea id="inputRoot" rows="2" placeholder="字根、前綴、後綴分析"></textarea>
+            </div>
+            <div class="form-actions">
+              <button id="autoFill">自動填入</button>
+              <button id="saveWord" class="primary">儲存單字</button>
+            </div>
+            <div id="apiStatus" class="note"></div>
+          </div>
+
+          <div class="word-list-card">
+            <h2>單字清單</h2>
+            <div id="wordList" class="word-list"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
