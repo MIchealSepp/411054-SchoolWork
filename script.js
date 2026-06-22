@@ -24,7 +24,7 @@ const inputGASUrl = document.getElementById('inputGASUrl');
 const testGAS = document.getElementById('testGAS');
 const gasStatus = document.getElementById('gasStatus');
 
-let gasWebappUrl = localStorage.getItem('gasWebappUrl') || 'https://script.google.com/macros/s/AKfycbxUDdQ5TzdH5I_Lol1zUtVGeiGNt2I6C04jeRDEW-Ju1_yIfYaMU96l8WTzTLCxGoCpuw/exec';
+let gasWebappUrl = localStorage.getItem('gasWebappUrl') || 'https://script.google.com/macros/s/AKfycbz0q-wZjuqn-0lpCvhu7pheAyOpZE26KcG65O-XzMjAxkoeun_mvKqbF9_q7GWu9DfRIA/exec';
 
 if (inputGASUrl) {
   inputGASUrl.value = gasWebappUrl;
@@ -305,11 +305,15 @@ async function saveNewWord() {
   if (url) {
     apiStatus.textContent = '儲存至 GAS 中…';
     try {
-      const res = await fetch(`${url}?action=save`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(newItem),
+      const query = new URLSearchParams({
+        action: 'save',
+        word: newItem.word,
+        translation: newItem.translation,
+        pos: newItem.pos,
+        example: newItem.example,
+        root: newItem.root,
       });
+      const res = await fetch(`${url}?${query.toString()}`);
       const j = await res.json();
       if (j && j.ok) {
         apiStatus.textContent = '已儲存至 Google 試算表（GAS）。';

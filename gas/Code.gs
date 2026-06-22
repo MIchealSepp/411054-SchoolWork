@@ -8,15 +8,12 @@
 function doGet(e) {
   var action = e.parameter && e.parameter.action;
   if (action === 'autofill') return autoFill(e);
+  if (action === 'save') return saveWordFromParams(e.parameter);
   return jsonResponse({ok:true, msg:'GAS running'});
 }
 
 function doOptions(e) {
-  return jsonResponse({ok:true, msg:'CORS preflight'}, {
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type',
-  });
+  return jsonResponse({ok:true, msg:'CORS preflight'});
 }
 
 function autoFill(e) {
@@ -51,11 +48,11 @@ function autoFill(e) {
 
 function doPost(e) {
   var action = e.parameter && e.parameter.action;
-  if (action === 'save') return saveWord(e);
+  if (action === 'save') return saveWordFromParams(e.parameter);
   return jsonResponse({ok:false, msg:'unknown action'});
 }
 
-function jsonResponse(payload, extraHeaders) {
+function jsonResponse(payload) {
   var output = ContentService.createTextOutput(JSON.stringify(payload)).setMimeType(ContentService.MimeType.JSON);
   return output;
 }
@@ -64,8 +61,27 @@ function saveWord(e) {
   var content = e.postData && e.postData.contents;
   var data;
   try { data = content ? JSON.parse(content) : {}; } catch (err) { data = {}; }
+  return saveWordObject({
+    word: data.word || e.parameter.word || '',
+    translation: data.translation || e.parameter.translation || '',
+    pos: data.pos || e.parameter.pos || '',
+    example: data.example || e.parameter.example || '',
+    root: data.root || e.parameter.root || '',
+  });
+}
 
-  var word = data.word || e.parameter.word || '';
+function saveWordFromParams(params) {
+  return saveWordObject({
+    word: params.word || '',
+    translation: params.translation || '',
+    pos: params.pos || '',
+    example: params.example || '',
+    root: params.root || '',
+  });
+}
+
+function saveWordObject(data) {
+  var word = data.word || '';
   var translation = data.translation || '';
   var pos = data.pos || '';
   var example = data.example || '';
