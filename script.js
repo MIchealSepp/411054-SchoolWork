@@ -20,6 +20,39 @@ const autoFillButton = document.getElementById('autoFill');
 const saveWordButton = document.getElementById('saveWord');
 const apiStatus = document.getElementById('apiStatus');
 const wordListContainer = document.getElementById('wordList');
+const inputGASUrl = document.getElementById('inputGASUrl');
+const testGAS = document.getElementById('testGAS');
+const gasStatus = document.getElementById('gasStatus');
+
+let gasWebappUrl = localStorage.getItem('gasWebappUrl') || 'https://script.google.com/macros/s/AKfycbxUDdQ5TzdH5I_Lol1zUtVGeiGNt2I6C04jeRDEW-Ju1_yIfYaMU96l8WTzTLCxGoCpuw/exec';
+
+if (inputGASUrl) {
+  inputGASUrl.value = gasWebappUrl;
+  gasStatus.textContent = gasWebappUrl ? '已設定' : '未設定';
+  inputGASUrl.addEventListener('change', () => {
+    gasWebappUrl = inputGASUrl.value.trim();
+    localStorage.setItem('gasWebappUrl', gasWebappUrl);
+    gasStatus.textContent = gasWebappUrl ? '已設定' : '未設定';
+  });
+}
+
+if (testGAS) {
+  testGAS.addEventListener('click', async () => {
+    const url = gasWebappUrl || (inputGASUrl && inputGASUrl.value.trim());
+    if (!url) {
+      gasStatus.textContent = '請先設定 GAS URL';
+      return;
+    }
+    gasStatus.textContent = '測試中…';
+    try {
+      const res = await fetch(`${url}?action=autofill&word=test`);
+      const j = await res.json();
+      gasStatus.textContent = j && j.ok ? '連線成功' : '連線失敗';
+    } catch (err) {
+      gasStatus.textContent = '連線錯誤';
+    }
+  });
+}
 
 let words = [];
 let currentIndex = 0;
@@ -188,21 +221,49 @@ async function autoFillFields() {
 
   apiStatus.textContent = '查詢中，請稍候…';
   autoFillButton.disabled = true;
+
+  async function fallbackAutoFill(w) {
+    try {
+      const [dictionary, translation] = await Promise.all([
+        fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(w)}`).then((res) => res.json()),
+        fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(w)}&langpair=en|zh-CN`).then((res) => res.json()),
+      ]);
+      const dictEntry = Array.isArray(dictionary) ? dictionary[0] : null;
+      const meaning = dictEntry?.meanings?.[0];
+      const definition = meaning?.definitions?.[0];
+      inputTranslation.value = translation.responseData?.translatedText || inputTranslation.value;
+      inputPos.value = meaning?.partOfSpeech || inputPos.value;
+      inputExample.value = definition?.example || inputExample.value || (definition?.definition ? `Definition: ${definition.definition}` : '');
+      inputRoot.value = generateRootHint(w);
+      apiStatus.textContent = '自動填入完成，請確認內容後儲存。';
+    } catch (err) {
+      apiStatus.textContent = '自動填入失敗，請稍後再試。';
+    }
+  }
+
   try {
-    const [dictionary, translation] = await Promise.all([
-      fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(word)}`).then((res) => res.json()),
-      fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(word)}&langpair=en|zh-CN`).then((res) => res.json()),
-    ]);
-
-    const dictEntry = Array.isArray(dictionary) ? dictionary[0] : null;
-    const meaning = dictEntry?.meanings?.[0];
-    const definition = meaning?.definitions?.[0];
-
-    inputTranslation.value = translation.responseData?.translatedText || inputTranslation.value;
-    inputPos.value = meaning?.partOfSpeech || inputPos.value;
-    inputExample.value = definition?.example || inputExample.value || (definition?.definition ? `Definition: ${definition.definition}` : '');
-    inputRoot.value = generateRootHint(word);
-    apiStatus.textContent = '自動填入完成，請確認內容後儲存。';
+    const url = gasWebappUrl || (inputGASUrl && inputGASUrl.value.trim());
+    if (url) {
+      try {
+        const res = await fetch(`${url}?action=autofill&word=${encodeURIComponent(word)}`);
+        const j = await res.json();
+        if (j && j.ok) {
+          inputTranslation.value = j.translation || inputTranslation.value;
+          inputPos.value = j.pos || inputPos.value;
+          inputExample.value = j.example || inputExample.value;
+          inputRoot.value = j.rootHint || generateRootHint(word);
+          apiStatus.textContent = '自動填入完成（GAS）。';
+        } else {
+          apiStatus.textContent = 'GAS 自動填入返回錯誤，嘗試本地查詢…';
+          await fallbackAutoFill(word);
+        }
+      } catch (err) {
+        apiStatus.textContent = 'GAS 連線失敗，改為本地查詢…';
+        await fallbackAutoFill(word);
+      }
+    } else {
+      await fallbackAutoFill(word);
+    }
   } catch (error) {
     apiStatus.textContent = '自動填入失敗，請稍後再試。';
   } finally {
@@ -210,7 +271,7 @@ async function autoFillFields() {
   }
 }
 
-function saveNewWord() {
+async function saveNewWord() {
   const word = inputWord.value.trim();
   if (!word) {
     apiStatus.textContent = '英文單字為必填欄位。';
@@ -225,6 +286,7 @@ function saveNewWord() {
     root: inputRoot.value.trim(),
   };
 
+  // 儲存到本地清單
   const existingIndex = words.findIndex((item) => item.word.toLowerCase() === word.toLowerCase());
   if (existingIndex >= 0) {
     words[existingIndex] = newItem;
@@ -237,6 +299,27 @@ function saveNewWord() {
   saveWords();
   renderList();
   renderCard(currentIndex);
+
+  // 同步到 GAS (如果設定)
+  const url = gasWebappUrl || (inputGASUrl && inputGASUrl.value.trim());
+  if (url) {
+    apiStatus.textContent = '儲存至 GAS 中…';
+    try {
+      const res = await fetch(`${url}?action=save`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(newItem),
+      });
+      const j = await res.json();
+      if (j && j.ok) {
+        apiStatus.textContent = '已儲存至 Google 試算表（GAS）。';
+      } else {
+        apiStatus.textContent = 'GAS 儲存失敗。';
+      }
+    } catch (err) {
+      apiStatus.textContent = '無法連線到 GAS，僅儲存在本地。';
+    }
+  }
 }
 
 practiceTab.addEventListener('click', showPractice);

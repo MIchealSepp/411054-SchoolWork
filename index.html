@@ -52,6 +52,14 @@
               <input id="inputWord" type="text" placeholder="輸入英文單字" />
             </div>
             <div class="field-group">
+              <label for="inputGASUrl">GAS Web App URL</label>
+              <input id="inputGASUrl" type="text" placeholder="https://script.google.com/macros/s/AKfycbxUDdQ5TzdH5I_Lol1zUtVGeiGNt2I6C04jeRDEW-Ju1_yIfYaMU96l8WTzTLCxGoCpuw/exec" value="https://script.google.com/macros/s/AKfycbxUDdQ5TzdH5I_Lol1zUtVGeiGNt2I6C04jeRDEW-Ju1_yIfYaMU96l8WTzTLCxGoCpuw/exec" />
+              <div style="display:flex;gap:8px;margin-top:8px;">
+                <button id="testGAS" type="button">測試 GAS 連線</button>
+                <div id="gasStatus" class="note" style="margin-top:0;">未設定</div>
+              </div>
+            </div>
+            <div class="field-group">
               <label for="inputTranslation">翻譯</label>
               <input id="inputTranslation" type="text" placeholder="自動填入或手動編輯" />
             </div>
